@@ -1,5 +1,5 @@
-{{- $runner  := promptStringOnce . "runner" "Runner" -}}
-{{- $profile := promptStringOnce . "profile" "Profile" -}}
+{{- $provider := promptStringOnce . "provider" "Provider" -}}
+{{- $profile  := promptStringOnce . "profile" "Profile" -}}
 data:
-  runner: {{ $runner | quote }}
+  provider: {{ $provider | quote }}
   profile: {{ $profile | quote }}
