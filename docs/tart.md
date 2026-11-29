@@ -18,7 +18,7 @@ If `tart ip` finds no IP, try `tart ip <vm> --resolver arp`.
 Test a branch before merging:
 
 ```sh
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply --use-builtin-git true --branch <branch> liam-lim
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply --use-builtin-git true --branch <branch> liam-lim
 ```
 
 Clean up:
