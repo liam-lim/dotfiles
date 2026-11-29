@@ -1,6 +1,7 @@
+# Folders named after an OS are only applied on that OS
 {{ if ne .chezmoi.os "darwin" }}
-.chezmoiscripts/darwin/**
+**/darwin/**
 {{ end }}
 {{ if ne .chezmoi.os "linux" }}
-.chezmoiscripts/linux/**
+**/linux/**
 {{ end }}
