@@ -1,0 +1,4 @@
+# Load every profile snippet that exists on this machine
+for f in "$ZDOTDIR"/profile.d/**/*.zsh(N); do
+  source "$f"
+done

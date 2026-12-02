@@ -1,0 +1,7 @@
+# Folders named after an OS are only applied on that OS
+{{ if ne .chezmoi.os "darwin" }}
+**/darwin/**
+{{ end }}
+{{ if ne .chezmoi.os "linux" }}
+**/linux/**
+{{ end }}
