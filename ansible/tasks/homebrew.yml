@@ -1,0 +1,51 @@
+# Install Homebrew from its official .pkg
+- name: Check for Homebrew
+  ansible.builtin.stat:
+    path: /opt/homebrew/bin/brew
+  register: brew
+
+- name: Install Homebrew
+  when: not brew.stat.exists
+  block:
+    - name: Download Homebrew {{ homebrew_version }}
+      ansible.builtin.get_url:
+        url: "https://github.com/Homebrew/brew/releases/download/{{ homebrew_version }}/Homebrew.pkg"
+        checksum: "sha256:{{ homebrew_sha256 }}" # stop if the file is not the one we expect
+        dest: /tmp/Homebrew.pkg
+        mode: "0644"
+
+    # The .pkg gives /opt/homebrew to the user named here. It only trusts this
+    # file if root owns it with mode 0600; otherwise it picks whoever is logged
+    # in on screen, which over SSH may be nobody.
+    - name: Tell the .pkg who owns Homebrew
+      become: true
+      ansible.builtin.copy:
+        dest: /var/tmp/.homebrew_pkg_user.plist
+        owner: root
+        group: wheel
+        mode: "0600"
+        content: |
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>HOMEBREW_PKG_USER</key>
+            <string>{{ lookup('env', 'USER') }}</string>
+          </dict>
+          </plist>
+
+    - name: Run the .pkg
+      become: true
+      ansible.builtin.command: installer -pkg /tmp/Homebrew.pkg -target /
+      args:
+        creates: /opt/homebrew/bin/brew
+
+  always:
+    - name: Clean up the download and the owner file
+      become: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /tmp/Homebrew.pkg
+        - /var/tmp/.homebrew_pkg_user.plist

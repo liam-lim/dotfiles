@@ -105,7 +105,8 @@ install_uv() {
 run_ansible() {
   cd "$REPO/ansible"
   # --locked: use exactly the versions in uv.lock
-  "$BIN/uv" run --locked ansible-playbook site.yml
+  # --ask-become-pass: asks your password once, for the tasks that need admin
+  "$BIN/uv" run --locked ansible-playbook --ask-become-pass site.yml
 }
 
 main() {
