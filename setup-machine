@@ -8,20 +8,14 @@
 
 set -euo pipefail
 
-FLAGS_DIR="$HOME/.config/machine"
-FLAGS="$FLAGS_DIR/flags.yaml"
-BIN="$HOME/.local/bin"
-REPO="$HOME/.local/share/chezmoi"
-REPO_URL="https://github.com/liam-lim/dotfiles.git"
-
 # Ask which machine this is, once
 ask_flags() {
-  if [ -f "$FLAGS" ]; then
-    echo "Using answers in $FLAGS"
+  local flags="$HOME/.config/machine/flags.yaml" provider profile
+
+  if [ -f "$flags" ]; then
+    echo "Using answers in $flags"
     return
   fi
-
-  local provider profile
 
   PS3="provider: "
   select provider in tart incus orbstack cloud bare; do
@@ -33,34 +27,54 @@ ask_flags() {
     [ -n "$profile" ] && break
   done
 
-  mkdir -p "$FLAGS_DIR"
-  printf 'provider: %s\nprofile: %s\n' "$provider" "$profile" >"$FLAGS"
-  echo "Saved answers to $FLAGS"
+  mkdir -p "$(dirname "$flags")"
+  printf 'provider: %s\nprofile: %s\n' "$provider" "$profile" >"$flags"
+  echo "Saved answers to $flags"
 }
 
-# Install uv, which brings Python. Leaves shell files alone.
-install_uv() {
-  if [ -x "$BIN/uv" ]; then
-    echo "Using uv in $BIN"
+# Install Apple's Command Line Tools (git and more)
+install_clt() {
+  local clt=/Library/Developer/CommandLineTools
+  local marker=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+  local label
+
+  if [ -e "$clt/usr/bin/git" ]; then
+    echo "Using Command Line Tools in $clt"
     return
   fi
 
-  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$BIN" UV_NO_MODIFY_PATH=1 sh
+  touch "$marker" # makes Software Update offer them, so no popup (Homebrew's trick)
+  # Software Update lists them as: * Label: Command Line Tools for Xcode 27.2-27.2
+  label=$(softwareupdate -l | grep '^\* Label: Command Line Tools') ||
+    { echo "Software Update offers no Command Line Tools" >&2; exit 1; }
+  sudo softwareupdate -i "${label#"* Label: "}" # keep the part after "* Label: "
+  sudo xcode-select --switch "$clt" # git etc. use these, even if Xcode was here before
+  rm "$marker"
 }
 
-# Download this repo, once. An existing copy is never touched.
+# Download this repo, once
 clone_repo() {
-  local branch=$1
+  local branch=$1 repo="$HOME/.local/share/chezmoi"
 
-  if [ -d "$REPO/.git" ]; then
-    echo "Using repo in $REPO"
+  if [ -d "$repo/.git" ]; then # never touch an existing copy
+    echo "Using repo in $repo"
     return
   fi
 
-  # dulwich is git written in Python, so no Command Line Tools are needed.
-  # --no-cache: nothing of it stays behind.
-  "$BIN/uvx" --no-cache --managed-python --python 3.13 \
-    dulwich clone --branch "$branch" "$REPO_URL" "$REPO"
+  git clone --branch "$branch" https://github.com/liam-lim/dotfiles.git "$repo"
+}
+
+# Install uv, which brings Python
+install_uv() {
+  local bin="$HOME/.local/bin"
+
+  if [ -x "$bin/uv" ]; then
+    echo "Using uv in $bin"
+    return
+  fi
+
+  # UV_NO_MODIFY_PATH: leave shell files to chezmoi
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$bin" UV_NO_MODIFY_PATH=1 sh
 }
 
 main() {
@@ -74,8 +88,9 @@ main() {
   done
 
   ask_flags
-  install_uv
+  install_clt
   clone_repo "$branch"
+  install_uv
 }
 
 main "$@"
