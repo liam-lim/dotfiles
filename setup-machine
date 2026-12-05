@@ -17,12 +17,22 @@ step() {
   fi
 }
 
+# Print our own message, like " -> Using uv in ~/.local/bin".
+# Lines without "==>" or "->" come from the tools we run.
+note() {
+  if [ -t 1 ]; then # green arrow, but only in a terminal
+    printf '\033[1;32m ->\033[0m %s\n' "$1"
+  else
+    printf ' -> %s\n' "$1"
+  fi
+}
+
 # Ask which machine this is, once
 ask_flags() {
   local flags="$HOME/.config/machine/flags.yaml" provider profile
 
   if [ -f "$flags" ]; then
-    echo "Using answers in $flags"
+    note "Using answers in $flags"
     return
   fi
 
@@ -38,7 +48,7 @@ ask_flags() {
 
   mkdir -p "$(dirname "$flags")"
   printf 'provider: %s\nprofile: %s\n' "$provider" "$profile" >"$flags"
-  echo "Saved answers to $flags"
+  note "Saved answers to $flags"
 }
 
 # Install Apple's Command Line Tools (git and more)
@@ -48,17 +58,17 @@ install_clt() {
   local label name
 
   if [ -e "$clt/usr/bin/git" ]; then
-    echo "Using Command Line Tools in $clt"
+    note "Using Command Line Tools in $clt"
     return
   fi
 
   touch "$marker" # makes Software Update offer them, so no popup (Homebrew's trick)
-  echo "Searching Software Update (about a minute)..."
+  note "Searching Software Update (about a minute)"
   # Software Update lists them as: * Label: Command Line Tools for Xcode 27.2-27.2
   label=$(softwareupdate -l | grep '^\* Label: Command Line Tools') ||
     { echo "Software Update offers no Command Line Tools" >&2; exit 1; }
   name=${label#"* Label: "} # keep the part after "* Label: "
-  echo "Installing $name (a few minutes)..."
+  note "Installing $name (a few minutes)"
   sudo softwareupdate -i "$name"
   sudo xcode-select --switch "$clt" # git etc. use these, even if Xcode was here before
   rm "$marker"
@@ -69,7 +79,7 @@ clone_repo() {
   local branch=$1 repo="$HOME/.local/share/chezmoi"
 
   if [ -d "$repo/.git" ]; then # never touch an existing copy
-    echo "Using repo in $repo"
+    note "Using repo in $repo"
     return
   fi
 
@@ -81,7 +91,7 @@ install_uv() {
   local bin="$HOME/.local/bin"
 
   if [ -x "$bin/uv" ]; then
-    echo "Using uv in $bin"
+    note "Using uv in $bin"
     return
   fi
 
