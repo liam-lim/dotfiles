@@ -109,6 +109,13 @@ run_ansible() {
   "$BIN/uv" run --locked ansible-playbook --ask-become-pass site.yml
 }
 
+# Write the dotfiles into the home folder
+run_chezmoi() {
+  # chezmoi comes from Homebrew (installed by Ansible). The repo is already
+  # cloned, so init only builds chezmoi's config from flags.yaml, then applies.
+  /opt/homebrew/bin/chezmoi init --apply
+}
+
 main() {
   local branch=main opt
 
@@ -124,6 +131,7 @@ main() {
   step "Dotfiles repo";      clone_repo "$branch"
   step "uv";                 install_uv
   step "Ansible";            run_ansible
+  step "Dotfiles";           run_chezmoi
   step "Done"
 }
 
