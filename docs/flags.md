@@ -1,6 +1,14 @@
 # Flags
 
-Answered once per machine, stored locally by chezmoi (`home/.chezmoi.yaml.tmpl`).
+Answered once per machine in `setup-machine`, saved in `~/.config/machine/flags.yaml`:
+
+```yaml
+provider: tart
+profile: personal
+```
+
+chezmoi (`home/.chezmoi.yaml.tmpl`) and Ansible (`ansible/site.yml`) both read
+that file. They never talk to each other.
 
 ```
 ┌─ physical host (invisible to chezmoi) ───────────────────────┐

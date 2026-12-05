@@ -1,5 +1,7 @@
-{{- $provider := promptStringOnce . "provider" "Provider" -}}
-{{- $profile  := promptStringOnce . "profile" "Profile" -}}
+{{- /* The answers come from setup-machine, which asks them once */ -}}
+{{- $flags := include (joinPath .chezmoi.homeDir ".config/machine/flags.yaml") | fromYaml -}}
+# Ask before overwriting a file chezmoi did not write, not only ones it did
+lessInteractive: true
 data:
-  provider: {{ $provider | quote }}
-  profile: {{ $profile | quote }}
+  provider: {{ $flags.provider | quote }}
+  profile: {{ $flags.profile | quote }}

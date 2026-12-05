@@ -17,3 +17,6 @@
 
     - name: Homebrew
       ansible.builtin.import_tasks: tasks/homebrew.yml
+
+    - name: Packages
+      ansible.builtin.import_tasks: tasks/packages.yml
