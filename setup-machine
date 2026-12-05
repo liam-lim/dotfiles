@@ -2,9 +2,9 @@
 # Set up this machine. Safe to run again.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/main/setup-machine)
-
-#   Test a branch:
-#   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/<branch>/setup-machine) --branch <branch>
+#
+# Test a branch:
+#   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/<branch>/setup-machine) -b <branch>
 
 set -euo pipefail
 
@@ -64,18 +64,12 @@ clone_repo() {
 }
 
 main() {
-  local branch=main
+  local branch=main opt
 
-  while [ $# -gt 0 ]; do
-    case $1 in
-      --branch)
-        branch=${2:?--branch needs a name}
-        shift 2
-        ;;
-      *)
-        echo "Unknown option: $1" >&2
-        exit 1
-        ;;
+  while getopts b: opt; do # -b <branch>
+    case $opt in
+      b) branch=$OPTARG ;;
+      *) exit 1 ;;
     esac
   done
 
