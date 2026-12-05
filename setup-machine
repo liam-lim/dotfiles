@@ -3,10 +3,16 @@
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/main/setup-machine)
 
+#   Test a branch:
+#   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/<branch>/setup-machine) --branch <branch>
+
 set -euo pipefail
 
 FLAGS_DIR="$HOME/.config/machine"
 FLAGS="$FLAGS_DIR/flags.yaml"
+BIN="$HOME/.local/bin"
+REPO="$HOME/.local/share/chezmoi"
+REPO_URL="https://github.com/liam-lim/dotfiles.git"
 
 # Ask which machine this is, once
 ask_flags() {
@@ -32,8 +38,50 @@ ask_flags() {
   echo "Saved answers to $FLAGS"
 }
 
+# Install uv, which brings Python. Leaves shell files alone.
+install_uv() {
+  if [ -x "$BIN/uv" ]; then
+    echo "Using uv in $BIN"
+    return
+  fi
+
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$BIN" UV_NO_MODIFY_PATH=1 sh
+}
+
+# Download this repo, once. An existing copy is never touched.
+clone_repo() {
+  local branch=$1
+
+  if [ -d "$REPO/.git" ]; then
+    echo "Using repo in $REPO"
+    return
+  fi
+
+  # dulwich is git written in Python, so no Command Line Tools are needed.
+  # --no-cache: nothing of it stays behind.
+  "$BIN/uvx" --no-cache --managed-python --python 3.13 \
+    dulwich clone --branch "$branch" "$REPO_URL" "$REPO"
+}
+
 main() {
+  local branch=main
+
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --branch)
+        branch=${2:?--branch needs a name}
+        shift 2
+        ;;
+      *)
+        echo "Unknown option: $1" >&2
+        exit 1
+        ;;
+    esac
+  done
+
   ask_flags
+  install_uv
+  clone_repo "$branch"
 }
 
 main "$@"
