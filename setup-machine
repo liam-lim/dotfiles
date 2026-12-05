@@ -8,6 +8,15 @@
 
 set -euo pipefail
 
+# Print a step title, like "==> Command Line Tools"
+step() {
+  if [ -t 1 ]; then # bold and blue, but only in a terminal
+    printf '\n\033[1;34m==>\033[0;1m %s\033[0m\n' "$1"
+  else
+    printf '\n==> %s\n' "$1"
+  fi
+}
+
 # Ask which machine this is, once
 ask_flags() {
   local flags="$HOME/.config/machine/flags.yaml" provider profile
@@ -36,7 +45,7 @@ ask_flags() {
 install_clt() {
   local clt=/Library/Developer/CommandLineTools
   local marker=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
-  local label
+  local label name
 
   if [ -e "$clt/usr/bin/git" ]; then
     echo "Using Command Line Tools in $clt"
@@ -44,10 +53,13 @@ install_clt() {
   fi
 
   touch "$marker" # makes Software Update offer them, so no popup (Homebrew's trick)
+  echo "Searching Software Update (about a minute)..."
   # Software Update lists them as: * Label: Command Line Tools for Xcode 27.2-27.2
   label=$(softwareupdate -l | grep '^\* Label: Command Line Tools') ||
     { echo "Software Update offers no Command Line Tools" >&2; exit 1; }
-  sudo softwareupdate -i "${label#"* Label: "}" # keep the part after "* Label: "
+  name=${label#"* Label: "} # keep the part after "* Label: "
+  echo "Installing $name (a few minutes)..."
+  sudo softwareupdate -i "$name"
   sudo xcode-select --switch "$clt" # git etc. use these, even if Xcode was here before
   rm "$marker"
 }
@@ -87,10 +99,11 @@ main() {
     esac
   done
 
-  ask_flags
-  install_clt
-  clone_repo "$branch"
-  install_uv
+  step "Machine answers";    ask_flags
+  step "Command Line Tools"; install_clt
+  step "Dotfiles repo";      clone_repo "$branch"
+  step "uv";                 install_uv
+  step "Done"
 }
 
 main "$@"
