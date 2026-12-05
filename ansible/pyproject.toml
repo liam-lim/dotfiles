@@ -1,0 +1,11 @@
+# Python and Ansible versions for the playbook. uv installs exactly what
+# uv.lock says, so every machine gets the same Ansible.
+[project]
+name = "machine"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = ["ansible-core>=2.22"]
+
+[tool.uv]
+package = false                     # a tool list, not a Python package
+python-preference = "only-managed"  # uv's own Python, never Homebrew's or Apple's

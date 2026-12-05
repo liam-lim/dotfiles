@@ -1,0 +1,11 @@
+# Everything outside the home folder
+- name: Set up this machine
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - "{{ lookup('env', 'HOME') }}/.config/machine/flags.yaml" # written by setup-machine
+
+  tasks:
+    - name: Show the machine answers
+      ansible.builtin.debug:
+        msg: "provider: {{ provider }}, profile: {{ profile }}"

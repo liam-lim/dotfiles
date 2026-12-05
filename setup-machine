@@ -8,6 +8,10 @@
 
 set -euo pipefail
 
+# Used by more than one step
+REPO="$HOME/.local/share/chezmoi"
+BIN="$HOME/.local/bin"
+
 # Print a step title, like "==> Command Line Tools"
 step() {
   if [ -t 1 ]; then # bold and blue, but only in a terminal
@@ -76,27 +80,32 @@ install_clt() {
 
 # Download this repo, once
 clone_repo() {
-  local branch=$1 repo="$HOME/.local/share/chezmoi"
+  local branch=$1
 
-  if [ -d "$repo/.git" ]; then # never touch an existing copy
-    note "Using repo in $repo"
+  if [ -d "$REPO/.git" ]; then # never touch an existing copy
+    note "Using repo in $REPO"
     return
   fi
 
-  git clone --branch "$branch" https://github.com/liam-lim/dotfiles.git "$repo"
+  git clone --branch "$branch" https://github.com/liam-lim/dotfiles.git "$REPO"
 }
 
 # Install uv, which brings Python
 install_uv() {
-  local bin="$HOME/.local/bin"
-
-  if [ -x "$bin/uv" ]; then
-    note "Using uv in $bin"
+  if [ -x "$BIN/uv" ]; then
+    note "Using uv in $BIN"
     return
   fi
 
   # UV_NO_MODIFY_PATH: leave shell files to chezmoi
-  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$bin" UV_NO_MODIFY_PATH=1 sh
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$BIN" UV_NO_MODIFY_PATH=1 sh
+}
+
+# Set up everything outside the home folder
+run_ansible() {
+  cd "$REPO/ansible"
+  # --locked: use exactly the versions in uv.lock
+  "$BIN/uv" run --locked ansible-playbook site.yml
 }
 
 main() {
@@ -113,6 +122,7 @@ main() {
   step "Command Line Tools"; install_clt
   step "Dotfiles repo";      clone_repo "$branch"
   step "uv";                 install_uv
+  step "Ansible";            run_ansible
   step "Done"
 }
 
