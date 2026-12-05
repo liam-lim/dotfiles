@@ -2,20 +2,39 @@
 # Set up this machine. Safe to run again.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/main/setup-machine)
+#
+# Test a branch:
+#   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/<branch>/setup-machine) -b <branch>
 
 set -euo pipefail
 
-FLAGS_DIR="$HOME/.config/machine"
-FLAGS="$FLAGS_DIR/flags.yaml"
+# Print a step title, like "==> Command Line Tools"
+step() {
+  if [ -t 1 ]; then # bold and blue, but only in a terminal
+    printf '\n\033[1;34m==>\033[0;1m %s\033[0m\n' "$1"
+  else
+    printf '\n==> %s\n' "$1"
+  fi
+}
+
+# Print our own message, like " -> Using uv in ~/.local/bin".
+# Lines without "==>" or "->" come from the tools we run.
+note() {
+  if [ -t 1 ]; then # green arrow, but only in a terminal
+    printf '\033[1;32m ->\033[0m %s\n' "$1"
+  else
+    printf ' -> %s\n' "$1"
+  fi
+}
 
 # Ask which machine this is, once
 ask_flags() {
-  if [ -f "$FLAGS" ]; then
-    echo "Using answers in $FLAGS"
+  local flags="$HOME/.config/machine/flags.yaml" provider profile
+
+  if [ -f "$flags" ]; then
+    note "Using answers in $flags"
     return
   fi
-
-  local provider profile
 
   PS3="provider: "
   select provider in tart incus orbstack cloud bare; do
@@ -27,13 +46,74 @@ ask_flags() {
     [ -n "$profile" ] && break
   done
 
-  mkdir -p "$FLAGS_DIR"
-  printf 'provider: %s\nprofile: %s\n' "$provider" "$profile" >"$FLAGS"
-  echo "Saved answers to $FLAGS"
+  mkdir -p "$(dirname "$flags")"
+  printf 'provider: %s\nprofile: %s\n' "$provider" "$profile" >"$flags"
+  note "Saved answers to $flags"
+}
+
+# Install Apple's Command Line Tools (git and more)
+install_clt() {
+  local clt=/Library/Developer/CommandLineTools
+  local marker=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+  local label name
+
+  if [ -e "$clt/usr/bin/git" ]; then
+    note "Using Command Line Tools in $clt"
+    return
+  fi
+
+  touch "$marker" # makes Software Update offer them, so no popup (Homebrew's trick)
+  note "Searching Software Update (about a minute)"
+  # Software Update lists them as: * Label: Command Line Tools for Xcode 27.2-27.2
+  label=$(softwareupdate -l | grep '^\* Label: Command Line Tools') ||
+    { echo "Software Update offers no Command Line Tools" >&2; exit 1; }
+  name=${label#"* Label: "} # keep the part after "* Label: "
+  note "Installing $name (a few minutes)"
+  sudo softwareupdate -i "$name"
+  sudo xcode-select --switch "$clt" # git etc. use these, even if Xcode was here before
+  rm "$marker"
+}
+
+# Download this repo, once
+clone_repo() {
+  local branch=$1 repo="$HOME/.local/share/chezmoi"
+
+  if [ -d "$repo/.git" ]; then # never touch an existing copy
+    note "Using repo in $repo"
+    return
+  fi
+
+  git clone --branch "$branch" https://github.com/liam-lim/dotfiles.git "$repo"
+}
+
+# Install uv, which brings Python
+install_uv() {
+  local bin="$HOME/.local/bin"
+
+  if [ -x "$bin/uv" ]; then
+    note "Using uv in $bin"
+    return
+  fi
+
+  # UV_NO_MODIFY_PATH: leave shell files to chezmoi
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$bin" UV_NO_MODIFY_PATH=1 sh
 }
 
 main() {
-  ask_flags
+  local branch=main opt
+
+  while getopts b: opt; do # -b <branch>
+    case $opt in
+      b) branch=$OPTARG ;;
+      *) exit 1 ;;
+    esac
+  done
+
+  step "Machine answers";    ask_flags
+  step "Command Line Tools"; install_clt
+  step "Dotfiles repo";      clone_repo "$branch"
+  step "uv";                 install_uv
+  step "Done"
 }
 
 main "$@"
