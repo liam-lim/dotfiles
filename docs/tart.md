@@ -18,8 +18,10 @@ If `tart ip` finds no IP, try `tart ip <vm> --resolver arp`.
 Test a branch before merging:
 
 ```sh
-sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply --use-builtin-git true --branch <branch> liam-lim
+bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/<branch>/setup-machine) -b <branch>
 ```
+
+The VM's sudo needs no password, so at `BECOME password:` any answer works.
 
 Clean up:
 
