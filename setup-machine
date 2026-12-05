@@ -1,0 +1,39 @@
+#!/bin/bash
+# Set up this machine. Safe to run again.
+#
+#   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/main/setup-machine)
+
+set -euo pipefail
+
+FLAGS_DIR="$HOME/.config/machine"
+FLAGS="$FLAGS_DIR/flags.yaml"
+
+# Ask which machine this is, once
+ask_flags() {
+  if [ -f "$FLAGS" ]; then
+    echo "Using answers in $FLAGS"
+    return
+  fi
+
+  local provider profile
+
+  PS3="provider: "
+  select provider in tart incus orbstack cloud bare; do
+    [ -n "$provider" ] && break
+  done
+
+  PS3="profile: "
+  select profile in personal employer client; do
+    [ -n "$profile" ] && break
+  done
+
+  mkdir -p "$FLAGS_DIR"
+  printf 'provider: %s\nprofile: %s\n' "$provider" "$profile" >"$FLAGS"
+  echo "Saved answers to $FLAGS"
+}
+
+main() {
+  ask_flags
+}
+
+main "$@"
