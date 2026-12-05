@@ -1,0 +1,5 @@
+# Command-line tools from Homebrew
+- name: Install chezmoi
+  ansible.builtin.command: /opt/homebrew/bin/brew install chezmoi
+  args:
+    creates: /opt/homebrew/bin/chezmoi
