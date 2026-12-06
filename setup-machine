@@ -21,14 +21,20 @@ step() {
   fi
 }
 
-# Print our own message, like " -> Using uv in ~/.local/bin".
-# Lines without "==>" or "->" come from the tools we run.
+# Print our own message, like " -> Using uv in ~/.local/bin"
 note() {
   if [ -t 1 ]; then # green arrow, but only in a terminal
     printf '\033[1;32m ->\033[0m %s\n' "$1"
   else
     printf ' -> %s\n' "$1"
   fi
+}
+
+# Run a tool between two lines, so its output stands apart from ours
+box() {
+  echo "┌──────────────────────────────────────"
+  "$@"
+  echo "└──────────────────────────────────────"
 }
 
 # Ask which machine this is, once
@@ -73,7 +79,7 @@ install_clt() {
     { echo "Software Update offers no Command Line Tools" >&2; exit 1; }
   name=${label#"* Label: "} # keep the part after "* Label: "
   note "Installing $name (a few minutes)"
-  sudo softwareupdate -i "$name"
+  box sudo softwareupdate -i "$name"
   sudo xcode-select --switch "$clt" # git etc. use these, even if Xcode was here before
   rm "$marker"
 }
@@ -87,7 +93,7 @@ clone_repo() {
     return
   fi
 
-  git clone --branch "$branch" https://github.com/liam-lim/dotfiles.git "$REPO"
+  box git clone --branch "$branch" https://github.com/liam-lim/dotfiles.git "$REPO"
 }
 
 # Install uv, which brings Python
@@ -97,6 +103,11 @@ install_uv() {
     return
   fi
 
+  box uv_installer
+}
+
+# Download and run uv's installer. box can't take a pipe, so it gets a function.
+uv_installer() {
   # UV_NO_MODIFY_PATH: leave shell files to chezmoi
   curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$BIN" UV_NO_MODIFY_PATH=1 sh
 }
@@ -106,14 +117,14 @@ run_ansible() {
   cd "$REPO/ansible"
   # --locked: use exactly the versions in uv.lock
   # --ask-become-pass: asks your password once, for the tasks that need admin
-  "$BIN/uv" run --locked ansible-playbook --ask-become-pass site.yml
+  box "$BIN/uv" run --locked ansible-playbook --ask-become-pass site.yml
 }
 
 # Write the dotfiles into the home folder
 run_chezmoi() {
   # chezmoi comes from Homebrew (installed by Ansible). The repo is already
   # cloned, so init only builds chezmoi's config from flags.yaml, then applies.
-  /opt/homebrew/bin/chezmoi init --apply
+  box /opt/homebrew/bin/chezmoi init --apply
 }
 
 main() {
