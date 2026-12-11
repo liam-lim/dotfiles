@@ -1,16 +1,9 @@
 #!/bin/bash
-# Set up this machine. Safe to run again.
-#
-#   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/main/setup-machine)
-#
-# Test a branch:
-#   bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/<branch>/setup-machine) -b <branch>
-
 set -euo pipefail
 
 REPO="$HOME/.local/share/chezmoi"
-BIN="$HOME/.local/bin"
-PASSWORD="" # your password, kept only while the script runs
+LOCAL_BIN="$HOME/.local/bin"
+PASSWORD="" # sudo password, kept only while the script runs
 
 # Print a step title, like "==> Command Line Tools"
 step() {
@@ -35,7 +28,7 @@ ask_flags() {
   local flags="$HOME/.config/machine/flags.yaml" provider profile
 
   if [ -f "$flags" ]; then
-    note "Using answers in $flags"
+    note "Using flags in $flags"
     return
   fi
 
@@ -51,7 +44,7 @@ ask_flags() {
 
   mkdir -p "$(dirname "$flags")"
   printf 'provider: %s\nprofile: %s\n' "$provider" "$profile" >"$flags"
-  note "Saved answers to $flags"
+  note "Saved flags to $flags"
 }
 
 # Ask for your password once, so nothing stops to ask later
@@ -109,8 +102,8 @@ clone_repo() {
 
 # Install uv, which brings Python
 install_uv() {
-  if [ -x "$BIN/uv" ]; then
-    note "Using uv in $BIN"
+  if [ -x "$LOCAL_BIN/uv" ]; then
+    note "Using uv in $LOCAL_BIN"
     return
   fi
 
@@ -120,7 +113,7 @@ install_uv() {
 # Download and run uv's installer. box can't take a pipe, so it gets a function.
 uv_installer() {
   # UV_NO_MODIFY_PATH: leave shell files to chezmoi
-  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$BIN" UV_NO_MODIFY_PATH=1 sh
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$LOCAL_BIN" UV_NO_MODIFY_PATH=1 sh
 }
 
 # Set up everything outside the home folder
@@ -129,7 +122,7 @@ run_ansible() {
   # --locked: use exactly the versions in uv.lock
   # --become-password-file: the password for tasks that need admin, through a
   # pipe, so it is never written to disk
-  box "$BIN/uv" run --locked ansible-playbook \
+  box "$LOCAL_BIN/uv" run --locked ansible-playbook \
     --become-password-file <(printf '%s\n' "$PASSWORD") site.yml
 }
 
@@ -150,7 +143,7 @@ main() {
     esac
   done
 
-  step "Machine answers";    ask_flags
+  step "Machine flags";      ask_flags
   step "Password";           ask_password
   step "Command Line Tools"; install_clt
   step "Dotfiles repo";      clone_repo "$branch"
