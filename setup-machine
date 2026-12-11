@@ -8,26 +8,18 @@
 
 set -euo pipefail
 
-# Used by more than one step
 REPO="$HOME/.local/share/chezmoi"
 BIN="$HOME/.local/bin"
 
 # Print a step title, like "==> Command Line Tools"
 step() {
-  if [ -t 1 ]; then # bold and blue, but only in a terminal
-    printf '\n\033[1;34m==>\033[0;1m %s\033[0m\n' "$1"
-  else
-    printf '\n==> %s\n' "$1"
-  fi
+  echo
+  echo "==> $1"
 }
 
 # Print our own message, like " -> Using uv in ~/.local/bin"
 note() {
-  if [ -t 1 ]; then # green arrow, but only in a terminal
-    printf '\033[1;32m ->\033[0m %s\n' "$1"
-  else
-    printf ' -> %s\n' "$1"
-  fi
+  echo " -> $1"
 }
 
 # Run a tool between two lines, so its output stands apart from ours
