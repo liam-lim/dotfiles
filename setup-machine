@@ -10,6 +10,7 @@ set -euo pipefail
 
 REPO="$HOME/.local/share/chezmoi"
 BIN="$HOME/.local/bin"
+PASSWORD="" # your password, kept only while the script runs
 
 # Print a step title, like "==> Command Line Tools"
 step() {
@@ -51,6 +52,24 @@ ask_flags() {
   mkdir -p "$(dirname "$flags")"
   printf 'provider: %s\nprofile: %s\n' "$provider" "$profile" >"$flags"
   note "Saved answers to $flags"
+}
+
+# Ask for your password once, so nothing stops to ask later
+ask_password() {
+  local try
+
+  for try in 1 2 3; do
+    read -rsp "Password: " PASSWORD
+    echo
+    sudo -k # forget any earlier sudo, so the password is really checked
+    if printf '%s\n' "$PASSWORD" | sudo -S -p '' -v 2>/dev/null; then
+      # sudo forgets after 5 minutes, so remind it every minute until we finish
+      while kill -0 "$$"; do sudo -n -v; sleep 60; done >/dev/null 2>&1 &
+      return
+    fi
+    echo "Wrong password" >&2
+  done
+  exit 1
 }
 
 # Install Apple's Command Line Tools (git and more)
@@ -108,8 +127,10 @@ uv_installer() {
 run_ansible() {
   cd "$REPO/ansible"
   # --locked: use exactly the versions in uv.lock
-  # --ask-become-pass: asks your password once, for the tasks that need admin
-  box "$BIN/uv" run --locked ansible-playbook --ask-become-pass site.yml
+  # --become-password-file: the password for tasks that need admin, through a
+  # pipe, so it is never written to disk
+  box "$BIN/uv" run --locked ansible-playbook \
+    --become-password-file <(printf '%s\n' "$PASSWORD") site.yml
 }
 
 # Write the dotfiles into the home folder
@@ -130,6 +151,7 @@ main() {
   done
 
   step "Machine answers";    ask_flags
+  step "Password";           ask_password
   step "Command Line Tools"; install_clt
   step "Dotfiles repo";      clone_repo "$branch"
   step "uv";                 install_uv
