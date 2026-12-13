@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
+GITHUB_REPO="liam-lim/dotfiles"
 REPO="$HOME/.local/share/chezmoi"
 LOCAL_BIN="$HOME/.local/bin"
 PASSWORD="" # sudo password, kept only while the script runs
@@ -97,7 +98,7 @@ clone_repo() {
     return
   fi
 
-  box git clone --branch "$branch" https://github.com/liam-lim/dotfiles.git "$REPO"
+  box git clone --branch "$branch" https://github.com/$GITHUB_REPO.git "$REPO"
 }
 
 # Install uv, which brings Python
@@ -147,7 +148,7 @@ main() {
   # The flag USING_BRANCH_SCRIPT stops the copy from doing the same again.
   if [ "$branch" != main ] && [ -z "${USING_BRANCH_SCRIPT:-}" ]; then
     export USING_BRANCH_SCRIPT=yes # the copy will see this flag
-    local url="https://raw.githubusercontent.com/liam-lim/dotfiles/$branch/setup-machine"
+    local url="https://raw.githubusercontent.com/$GITHUB_REPO/$branch/setup-machine"
     exec bash <(curl -fsSL "$url") "$@" # this script ends here, the copy takes over
   fi
 
