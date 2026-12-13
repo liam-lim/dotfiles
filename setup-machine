@@ -143,6 +143,12 @@ main() {
     esac
   done
 
+  # With -b, run that branch's own copy of this script instead of this one.
+  # The marker stops the copy from doing the same again.
+  if [ "$branch" != main ] && [ -z "${SETUP_MACHINE_HANDED_OVER:-}" ]; then
+    SETUP_MACHINE_HANDED_OVER=1 exec bash <(curl -fsSL "https://raw.githubusercontent.com/liam-lim/dotfiles/$branch/setup-machine") "$@"
+  fi
+
   step "Machine flags";      ask_flags
   step "Password";           ask_password
   step "Command Line Tools"; install_clt
