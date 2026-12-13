@@ -11,7 +11,7 @@
     homebrew_sha256: d53ad2c9b14c3731d25c92c743062c4f336a542a203d2c6f41559e5ddc5cd3b4
 
   tasks:
-    - name: Show the machine answers
+    - name: Show the machine flags
       ansible.builtin.debug:
         msg: "provider: {{ provider }}, profile: {{ profile }}"
 

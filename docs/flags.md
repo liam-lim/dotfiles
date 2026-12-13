@@ -1,6 +1,6 @@
 # Flags
 
-Answered once per machine in `setup-machine`, saved in `~/.config/machine/flags.yaml`:
+Flags are asked once per machine in `setup-machine` and saved in `~/.config/machine/flags.yaml`:
 
 ```yaml
 provider: tart
