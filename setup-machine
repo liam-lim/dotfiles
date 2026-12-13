@@ -77,12 +77,12 @@ install_clt() {
   fi
 
   touch "$marker" # makes Software Update offer them, so no popup (Homebrew's trick)
-  note "Searching Software Update (about a minute)"
+  note "Searching Software Update"
   # Software Update lists them as: * Label: Command Line Tools for Xcode 27.2-27.2
   label=$(softwareupdate -l | grep '^\* Label: Command Line Tools') ||
     { echo "Software Update offers no Command Line Tools" >&2; exit 1; }
   name=${label#"* Label: "} # keep the part after "* Label: "
-  note "Installing $name (a few minutes)"
+  note "Installing $name"
   box sudo softwareupdate -i "$name"
   sudo xcode-select --switch "$clt" # git etc. use these, even if Xcode was here before
   rm "$marker"
