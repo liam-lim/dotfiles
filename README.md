@@ -6,6 +6,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/main/setup
 
 ## Test a branch:
 
+Add `-b <branch>`. The script then runs that branch's own copy.
+
 ```sh
-bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/<branch>/setup-machine) -b <branch>
+bash <(curl -fsSL https://raw.githubusercontent.com/liam-lim/dotfiles/main/setup-machine) -b <branch>
 ```
