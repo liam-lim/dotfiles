@@ -33,12 +33,14 @@ ask_flags() {
     return
   fi
 
-  PS3="provider: "
+  echo "Which provider is this machine?"
+  PS3="Enter a number (1-5): "
   select provider in tart incus orbstack cloud bare; do
     [ -n "$provider" ] && break
   done
 
-  PS3="profile: "
+  echo "Which profile?"
+  PS3="Enter a number (1-3): "
   select profile in personal employer client; do
     [ -n "$profile" ] && break
   done
@@ -70,7 +72,7 @@ ask_password() {
 install_clt() {
   local clt=/Library/Developer/CommandLineTools
   local marker=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
-  local label name
+  local name
 
   if [ -e "$clt/usr/bin/git" ]; then
     note "Using Command Line Tools in $clt"
@@ -80,9 +82,11 @@ install_clt() {
   touch "$marker" # makes Software Update offer them, so no popup (Homebrew's trick)
   note "Searching Software Update"
   # Software Update lists them as: * Label: Command Line Tools for Xcode 27.2-27.2
-  label=$(softwareupdate -l | grep '^\* Label: Command Line Tools') ||
-    { echo "Software Update offers no Command Line Tools" >&2; exit 1; }
-  name=${label#"* Label: "} # keep the part after "* Label: "
+  name=$(softwareupdate -l | sed -n 's/^\* Label: //p' | grep '^Command Line Tools' || true)
+  if [ -z "$name" ]; then
+    echo "Software Update offers no Command Line Tools" >&2
+    exit 1
+  fi
   note "Installing $name"
   box sudo softwareupdate -i "$name"
   sudo xcode-select --switch "$clt" # git etc. use these, even if Xcode was here before
