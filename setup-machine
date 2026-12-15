@@ -164,6 +164,13 @@ main() {
   step "Ansible";            run_ansible
   step "Dotfiles";           run_chezmoi
   step "Done"
+
+  # A script can't change the PATH of the terminal that started it. So if a
+  # person is at the terminal, swap in a fresh login shell that reads the new
+  # .zprofile. With no terminal (tests, CI), skip it or it would wait forever.
+  if [ -t 0 ] && [ -t 1 ]; then
+    exec /bin/zsh -l
+  fi
 }
 
 main "$@"
