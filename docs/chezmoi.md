@@ -1,7 +1,5 @@
 # chezmoi: init vs apply
 
-chezmoi copies. Nothing is linked: editing `~/.zshenv` does not change the repo.
-
 ```
 REPO                                   CHEZMOI'S OWN FILES
 ~/.local/share/chezmoi/home/           ~/.config/chezmoi/
@@ -36,9 +34,6 @@ changed .chezmoi.yaml.tmpl or flags.yaml?    run  chezmoi init
 ```
 
 ## Fingerprint
-
-A short code made from a file's contents. Any edit changes it, so chezmoi can
-tell when you changed a file yourself.
 
 ```
 apply writes .zprofile   notebook saves its fingerprint (7625…)

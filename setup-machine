@@ -112,13 +112,13 @@ install_uv() {
     return
   fi
 
-  box uv_installer
-}
-
-# Download and run uv's installer. box can't take a pipe, so it gets a function.
-uv_installer() {
+  # Download first, so a failed download stops here and nothing half-run
+  local installer
+  installer=$(mktemp)
+  curl -LsSf https://astral.sh/uv/install.sh -o "$installer"
   # UV_NO_MODIFY_PATH: leave shell files to chezmoi
-  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$LOCAL_BIN" UV_NO_MODIFY_PATH=1 sh
+  box env UV_INSTALL_DIR="$LOCAL_BIN" UV_NO_MODIFY_PATH=1 sh "$installer"
+  rm "$installer"
 }
 
 # Set up everything outside the home folder
