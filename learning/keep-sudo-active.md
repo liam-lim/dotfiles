@@ -84,5 +84,3 @@ sudo -v       # type your password
 sudo -n -v    # no output: remembered
               # now run sudo -n -v in a new tab: "a password is required"
 ```
-
-Example: `setup-machine` asks for the password once, then installs for a while.

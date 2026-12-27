@@ -24,6 +24,12 @@ box() {
   echo "└──────────────────────────────────────"
 }
 
+# Run a command as admin, with the password we already have.
+# -S: sudo reads it from the pipe instead of asking
+sudo_with_password() {
+  printf '%s\n' "$PASSWORD" | sudo -S -p '' "$@"
+}
+
 # Ask which machine this is, once
 ask_flags() {
   local flags="$HOME/.config/machine/flags.yaml" provider profile
@@ -58,9 +64,7 @@ ask_password() {
     read -rsp "Password: " PASSWORD
     echo
     sudo -k # forget any earlier sudo, so the password is really checked
-    if printf '%s\n' "$PASSWORD" | sudo -S -p '' -v 2>/dev/null; then
-      # sudo forgets after 5 minutes, so remind it every minute until we finish
-      while kill -0 "$$"; do sudo -n -v; sleep 60; done >/dev/null 2>&1 &
+    if sudo_with_password -v 2>/dev/null; then
       return
     fi
     echo "Wrong password" >&2
@@ -88,8 +92,8 @@ install_clt() {
     exit 1
   fi
   note "Installing $name"
-  box sudo softwareupdate -i "$name"
-  sudo xcode-select --switch "$clt" # git etc. use these, even if Xcode was here before
+  box sudo_with_password softwareupdate -i "$name"
+  sudo_with_password xcode-select --switch "$clt" # git etc. use these, even if Xcode was here before
   rm "$marker"
 }
 
@@ -169,6 +173,7 @@ main() {
   # person is at the terminal, swap in a fresh login shell that reads the new
   # .zprofile. With no terminal (tests, CI), skip it or it would wait forever.
   if [ -t 0 ] && [ -t 1 ]; then
+    cd "$HOME" # or the new shell would open in the ansible folder
     exec /bin/zsh -l
   fi
 }
