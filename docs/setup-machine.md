@@ -7,10 +7,10 @@ CLT ──▶ repo ──▶ uv ──▶ Ansible ──▶ chezmoi
 ```
 
 ```
-CLT       gives git and build tools (a blank Mac only has shims that open a popup)
-repo      git clones the repo, which holds the playbook and the dotfiles
-uv        gives Python, and the exact Ansible version from uv.lock
-Ansible   installs Homebrew, and Homebrew installs chezmoi
+CLT       gives git (and build tools)
+repo      git clones the repo: playbook, uv.lock and dotfiles
+uv        reads uv.lock in the repo, then gives Python and the exact Ansible
+Ansible   sets up the machine: installs Homebrew, and Homebrew installs chezmoi
 chezmoi   writes the dotfiles into the home folder
 ```
 
@@ -33,33 +33,10 @@ chezmoi   writes the dotfiles into the home folder
 Outside the home folder: CLT in `/Library/Developer/CommandLineTools`,
 Homebrew and chezmoi in `/opt/homebrew`.
 
-## Appendix: why `git` works on a blank Mac, but only opens a popup
+## Appendix: Command Line Tools
 
-`/usr/bin/git` is not git. It is a shim: a small program that finds the real git
-and runs it. The same file is also `install_name_tool`, `make` and dozens more.
-
-```
-you run:  git clone ...
-              │
-              ▼
-         /usr/bin/git         the shim
-              │  asks xcode-select: where is the developer folder?
-              ▼
-   found:  /Library/Developer/CommandLineTools/usr/bin/git  ──▶ runs the real git
-   none:   popup "install the command line tools?"          ──▶ waits for a click
-```
-
-`xcode-select` stores that one answer, the developer folder.
-
-```
-xcode-select -p                                                 show it
-sudo xcode-select --switch /Library/Developer/CommandLineTools  change it
-```
-
-`setup-machine` switches it to the CLT folder, so git never comes from an old
-Xcode.
-
-To install the CLT without the popup, see `install_clt` in `setup-machine`: a marker file in the temp folder tricks Software Update into offering it.
+`setup-machine` installs them without Apple's popup, then points `xcode-select` at
+them, so git never comes from an old Xcode.
 
 ## Appendix: which Python Ansible uses
 
