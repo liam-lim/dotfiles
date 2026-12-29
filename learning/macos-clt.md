@@ -33,8 +33,8 @@ PATH                 /opt/homebrew/bin   no git here
 /usr/bin/git         the shim: "where are the real tools?"
     │
     ▼
-xcode-select         the saved answer: one folder
-    │
+reads a saved path   /var/db/xcode_select_link
+    │                (the xcode-select command does NOT run)
     ├── folder found  ──▶  <folder>/usr/bin/git  ──▶  runs ✅
     │
     └── no folder     ──▶  popup "install the tools?"  ──▶  waits for a click ❌
@@ -44,19 +44,22 @@ So a script can't just check that `/usr/bin/git` exists, it always does.
 
 ## Switching
 
-A Mac can have two sets of tools. `xcode-select` points at one of them.
+A Mac can have two sets of tools. The saved path picks one. It is a symlink: a
+file that only holds the path of another place.
 
 ```
-                    ┌──▶  /Library/Developer/CommandLineTools      CLT, small
-xcode-select  ──────┤
-                    └──▶  /Applications/Xcode.app/Contents/Developer   Xcode, huge
+                              ┌──▶  /Library/Developer/CommandLineTools          CLT, small
+/var/db/xcode_select_link  ───┤
+                              └──▶  /Applications/Xcode.app/Contents/Developer   Xcode, huge
 ```
 
-Switching moves the arrow. The shims and PATH stay the same.
+`xcode-select` is the command to see or change that path. You run it yourself,
+the shims don't. Switching changes only the path, the shims and PATH stay the same.
 
 ```sh
-xcode-select -p                                                 # print the folder
-sudo xcode-select --switch /Library/Developer/CommandLineTools  # move the arrow
+xcode-select -p                                                 # print the path
+sudo xcode-select --switch /Library/Developer/CommandLineTools  # change it
+ls -l /var/db/xcode_select_link                                 # see the symlink
 ```
 
 ## Install without the popup
@@ -79,5 +82,3 @@ softwareupdate -l                  # 2 find the name
 sudo softwareupdate -i "<name>"    # 3 install
 rm "$marker"                       # 4 clean up
 ```
-
-Example: `install_clt` in `setup-machine`.

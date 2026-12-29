@@ -1,8 +1,11 @@
 # chezmoi: init vs apply
 
+chezmoi keeps your dotfiles in one folder (the source) and copies them into your
+home folder.
+
 ```
-REPO                                   CHEZMOI'S OWN FILES
-~/.local/share/chezmoi/home/           ~/.config/chezmoi/
+SOURCE FOLDER                          CHEZMOI'S OWN FILES
+~/.local/share/chezmoi/ (default)      ~/.config/chezmoi/
 │                                      │
 ├── .chezmoi.yaml.tmpl ───(init)─────▶ ├── chezmoi.yaml        settings + data
 │                                      └── chezmoistate.boltdb notebook
@@ -18,8 +21,8 @@ REPO                                   CHEZMOI'S OWN FILES
 ## The two commands
 
 **`chezmoi init`**
-- renders the config template into `~/.config/chezmoi/`
-- fills it with the answers in `~/.config/machine/flags.yaml`
+- builds `chezmoi.yaml` from the template
+- the template can read your own answers (example: a `flags.yaml` file)
 - copies no dotfiles
 
 **`chezmoi apply`**
@@ -29,8 +32,8 @@ REPO                                   CHEZMOI'S OWN FILES
 `chezmoi init --apply` runs both.
 
 ```
-changed a dotfile in the repo?               run  chezmoi apply
-changed .chezmoi.yaml.tmpl or flags.yaml?    run  chezmoi init
+changed a dotfile in the source?            run  chezmoi apply
+changed the template or what it reads?      run  chezmoi init
 ```
 
 ## Fingerprint
@@ -39,4 +42,14 @@ changed .chezmoi.yaml.tmpl or flags.yaml?    run  chezmoi init
 apply writes .zprofile   notebook saves its fingerprint (7625…)
 you edit .zprofile       fingerprint on disk now differs
 next apply               disk ≠ notebook, so chezmoi asks before overwriting
+```
+
+## Try it
+
+These only look, they change nothing.
+
+```sh
+chezmoi source-path   # where the source folder is
+chezmoi managed       # which files chezmoi looks after
+chezmoi diff          # what apply would change
 ```

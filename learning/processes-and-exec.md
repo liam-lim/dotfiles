@@ -27,5 +27,3 @@ exec zsh
 echo $$       # same number
 exit
 ```
-
-Example: `setup-machine` ends with `exec /bin/zsh -l` to get a fresh shell.

@@ -28,13 +28,11 @@ $$         the script's PID
 &          run in the background
 ```
 
-The loop uses `-n` because it runs in the background. A "Password:" prompt from
-there would pop up in the middle of the script's own output.
-
 ## Why the script benefits from the loop
 
-The script and the loop never talk to each other. They share a record that sudo
-keeps on disk, one per user and terminal tab:
+The script and the loop never talk to each other. They share a note that sudo
+keeps on disk: **the last time it accepted you**. There is one note per user and
+terminal tab.
 
 ```
 ┌─ tab 1 (ttys001) ─────────┐      ┌─ tab 2 (ttys002) ─┐
@@ -43,7 +41,24 @@ keeps on disk, one per user and terminal tab:
 │           └─ [201 loop]   │      │                   │
 └─────────────┬─────────────┘      └─────────┬─────────┘
               ▼                              ▼
-   you + ttys001: OK at 10:04 🔓    you + ttys002: nothing yet 🔒
+   note: last OK 10:04 🔓           no note yet 🔒
+```
+
+Each time you run `sudo`, it checks how old the note is:
+
+```
+less than 5 minutes old    no password needed
+older, or no note          asks for your password
+```
+
+The loop keeps the note new, so it never gets 5 minutes old:
+
+```
+10:04   script runs sudo -v, you type the password    note: 10:04
+10:05   loop runs sudo -n -v                          note: 10:05
+10:06   loop runs sudo -n -v                          note: 10:06
+ ...
+10:30   script runs a sudo command: note is new, no password asked
 ```
 
 A tab is not a process. The Terminal app draws it, and a device called a tty
@@ -65,15 +80,15 @@ you see   ◀──  tab 1  ◀──  ttys001  ◀──  [zsh]
 ```
 
 A child gets the same tty as its parent, so everything in tab 1 shares one
-record. (sudo also saves the PID of the tab's first process, because tty names
+note. (sudo also saves the PID of the tab's first process, because tty names
 get reused.)
 
-The loop uses two ledgers. Both are data, not processes:
+The loop uses two lists. Both are data, not processes:
 
 ```
-                where               found by     the loop
-process list    kernel memory       PID          reads it: is 200 still there?
-sudo's record   file on disk        user + tty   updates it: OK at 10:05
+               where            looked up by    what the loop does
+process list   kernel memory    PID             reads it: is 200 still there?
+sudo's note    file on disk     user + tty      changes the time to now
 ```
 
 See it yourself:
